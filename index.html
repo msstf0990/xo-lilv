@@ -3,1192 +3,265 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>XO لايف — تحدي المتابعين والبث المباشر</title>
-  <script src="https://cdn.tailwindcss.com"></script>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;700;800;900&display=swap" rel="stylesheet" />
+  <title>إكس أو أونلاين - غرف مباشرة</title>
   <style>
-    * {
-      font-family: 'Cairo', sans-serif;
-      -webkit-tap-highlight-color: transparent;
-      box-sizing: border-box;
-    }
-
-    :root {
-      --bg-main: #070b14;
-      --bg-card: rgba(15, 23, 42, 0.94);
-      --bg-surface: rgba(2, 6, 23, 0.88);
-      --border-soft: rgba(51, 65, 85, 0.65);
-      --accent-x: #38bdf8;
-      --accent-o: #fb7185;
-    }
-
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
     body {
-      background-color: var(--bg-main);
+      margin: 0;
+      min-height: 100vh;
+      background: #0f172a;
       color: #f8fafc;
-      min-height: 100dvh;
-      overflow-x: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 16px;
     }
-
-    .app-card {
-      background-color: var(--bg-card);
-      border-color: var(--border-soft);
+    .app {
+      width: 100%;
+      max-width: 420px;
+      background: #1e293b;
+      border: 1px solid #334155;
+      border-radius: 18px;
+      padding: 20px;
+      box-shadow: 0 20px 40px rgba(0,0,0,0.35);
     }
-
-    .surface-box {
-      background-color: var(--bg-surface);
-      border-color: var(--border-soft);
+    h1 {
+      margin: 0 0 14px;
+      font-size: 1.4rem;
+      text-align: center;
     }
-
-    /* وضع النافذة المصغرة للبث المباشر أو العرض الجانبي فوق يوتيوب */
-    body.mini-mode {
-      padding: 0.35rem;
+    .row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
     }
-
-    body.mini-mode .full-only-panel {
-      display: none !important;
+    input {
+      flex: 1;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #475569;
+      background: #0f172a;
+      color: #fff;
+      font-size: 1rem;
     }
-
-    body.mini-mode .mini-shell {
-      max-width: 21rem;
-      padding: 0.65rem;
-      gap: 0.5rem;
-      border-radius: 1.25rem;
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 10px;
+      background: #3b82f6;
+      color: #fff;
+      font-weight: 700;
+      cursor: pointer;
     }
-
-    body.mini-mode .mini-board-wrap {
-      max-height: 54dvh;
-      width: auto;
+    button:hover { background: #2563eb; }
+    button.secondary { background: #475569; }
+    button.secondary:hover { background: #334155; }
+    .status {
+      background: #0f172a;
+      padding: 12px;
+      border-radius: 12px;
+      margin-bottom: 14px;
+      text-align: center;
+      font-size: 0.95rem;
+      line-height: 1.5;
+      border: 1px solid #334155;
+    }
+    .board {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      margin: 14px 0;
+    }
+    .cell {
       aspect-ratio: 1 / 1;
-      margin-inline: auto;
+      background: #0f172a;
+      border: 2px solid #334155;
+      border-radius: 14px;
+      font-size: 2.3rem;
+      font-weight: 800;
+      color: #f8fafc;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
     }
-
-    body.mini-mode .mini-cell-mark {
-      font-size: clamp(1.45rem, 6.5vw, 2.35rem);
+    .cell.x { color: #38bdf8; }
+    .cell.o { color: #fb7185; }
+    .cell:disabled { cursor: not-allowed; opacity: 0.9; }
+    .actions {
+      display: flex;
+      gap: 8px;
+      justify-content: space-between;
     }
-
-    .winning-cell {
-      background: linear-gradient(145deg, rgba(16, 185, 129, 0.32), rgba(6, 78, 59, 0.5)) !important;
-      border-color: #34d399 !important;
-      box-shadow: 0 0 22px rgba(16, 185, 129, 0.35);
-      transform: scale(1.03);
-    }
-
-    .voted-cell {
-      border-color: rgba(251, 191, 36, 0.85) !important;
-      box-shadow: inset 0 0 12px rgba(251, 191, 36, 0.22);
-    }
-
-    @keyframes popIn {
-      0% { opacity: 0; transform: scale(0.5) rotate(-8deg); }
-      75% { opacity: 1; transform: scale(1.08) rotate(2deg); }
-      100% { opacity: 1; transform: scale(1) rotate(0deg); }
-    }
-
-    .mark-animate {
-      animation: popIn 0.2s cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
-    .mark-x {
-      color: var(--accent-x);
-      text-shadow: 0 0 16px rgba(56, 189, 248, 0.38);
-    }
-
-    .mark-o {
-      color: var(--accent-o);
-      text-shadow: 0 0 16px rgba(251, 113, 133, 0.38);
-    }
-
-    .text-x { color: var(--accent-x); }
-    .text-o { color: var(--accent-o); }
   </style>
 </head>
-<body class="flex items-center justify-center p-2.5 sm:p-4">
-  <main class="mini-shell app-card w-full max-w-lg rounded-3xl border p-3.5 sm:p-5 shadow-2xl space-y-3">
-    <!-- الترويسة + زر النافذة المصغرة + الصوت -->
-    <header class="flex items-center justify-between gap-2">
-      <div class="min-w-0">
-        <div class="inline-flex items-center gap-1.5 rounded-full border border-rose-500/35 bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-extrabold text-rose-300">
-          <span class="h-2 w-2 rounded-full bg-rose-400 animate-pulse"></span>
-          <span>بث مباشر XO</span>
-          <span>•</span>
-          <span id="liveModeBadge">تحدي الشات</span>
-        </div>
-        <h1 class="text-lg sm:text-xl font-black text-white truncate mt-0.5">تحدي المتابعين المباشر</h1>
-      </div>
+<body>
+  <div class="app">
+    <h1>لعبة إكس أو (أونلاين)</h1>
 
-      <div class="flex items-center gap-1.5 shrink-0">
-        <button
-          id="miniModeBtn"
-          type="button"
-          class="rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 px-2.5 py-2 text-xs font-black text-amber-200 transition cursor-pointer"
-        >
-          نافذة مصغرة
-        </button>
-        <button
-          id="soundToggleBtn"
-          type="button"
-          class="rounded-xl border border-slate-700/80 bg-slate-800/85 hover:bg-slate-800 px-2.5 py-2 text-xs font-extrabold text-slate-200 transition cursor-pointer"
-        >
-          الصوت: تشغيل
-        </button>
-      </div>
-    </header>
+    <div class="row">
+      <input id="roomInput" type="text" placeholder="اكتب رمز الغرفة (مثال: ROOM1)" maxlength="12" />
+      <button id="joinBtn">دخول / إنشاء</button>
+    </div>
 
-    <!-- اختيار طريقة اللعب ضد المتابعين: غرفة بث فورية / تحدي الشات المباشر -->
-    <section class="full-only-panel surface-box rounded-2xl border p-2.5 space-y-2">
-      <div class="grid grid-cols-2 gap-1.5 rounded-xl bg-slate-950/90 p-1 border border-slate-800">
-        <button id="tabChatQueueBtn" type="button" class="rounded-lg py-2 px-2 text-xs font-black transition cursor-pointer">
-          تحدي الشات المباشر
-        </button>
-        <button id="tabLiveRoomBtn" type="button" class="rounded-lg py-2 px-2 text-xs font-black transition cursor-pointer">
-          غرفة بث فورية (كود)
-        </button>
-      </div>
+    <div id="status" class="status">أدخل رمز غرفة للبدء أو إنشاء غرفة جديدة.</div>
 
-      <!-- حجم اللوحة + رمز المضيف -->
-      <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
-        <div class="flex items-center gap-1.5">
-          <span class="text-xs font-bold text-slate-400">اللوحة:</span>
-          <button id="size3Btn" type="button" class="rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer">3×3</button>
-          <button id="size4Btn" type="button" class="rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer">4×4</button>
-        </div>
+    <div id="board" class="board"></div>
 
-        <div class="flex items-center gap-1.5">
-          <span class="text-xs font-bold text-slate-400">رمزك:</span>
-          <button id="hostSymXBtn" type="button" class="rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer">X</button>
-          <button id="hostSymOBtn" type="button" class="rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer">O</button>
-        </div>
-      </div>
+    <div class="actions">
+      <button id="resetBtn" class="secondary" style="flex:1" disabled>إعادة اللعب</button>
+    </div>
+  </div>
 
-      <!-- لوحة تحدي الشات المباشر: المتحدي الحالي + طابور المتابعين + تصويت/اختيار سريع -->
-      <div id="chatQueuePanel" class="space-y-2 pt-1 border-t border-slate-800/80">
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-          <div class="rounded-xl border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 flex items-center gap-1.5">
-            <span class="text-[11px] font-bold text-slate-400 shrink-0">المضيف:</span>
-            <input
-              id="hostNameInput"
-              type="text"
-              maxlength="18"
-              placeholder="اسمك في البث"
-              class="w-full bg-transparent text-xs font-extrabold text-white focus:outline-none"
-            />
-          </div>
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-app.js";
+    import { getDatabase, ref, set, get, onValue, update } from "https://www.gstatic.com/firebasejs/11.6.0/firebase-database.js";
 
-          <div class="rounded-xl border border-slate-800 bg-slate-900/90 px-2.5 py-1.5 flex items-center gap-1.5">
-            <span class="text-[11px] font-bold text-amber-300 shrink-0">المتحدي:</span>
-            <input
-              id="challengerNameInput"
-              type="text"
-              maxlength="18"
-              placeholder="اسم المتابع الحالي"
-              class="w-full bg-transparent text-xs font-extrabold text-white focus:outline-none"
-            />
-          </div>
-        </div>
+    const firebaseConfig = {
+      apiKey: "AIzaSyArqXr5LMoDXgOFvVdWEeBQZufl7RZttZY",
+      authDomain: "makekw43i.firebaseapp.com",
+      databaseURL: "https://makekw43i-default-rtdb.firebaseio.com",
+      projectId: "makekw43i",
+      storageBucket: "makekw43i.firebasestorage.app",
+      messagingSenderId: "663816570818",
+      appId: "1:663816570818:web:b1ae30e91e088f5dcab85b",
+      measurementId: "G-CKKP7W1YS3"
+    };
 
-        <!-- إضافة متابع جديد إلى طابور التحدي واستدعاء التالي -->
-        <div class="flex items-center gap-1.5">
-          <input
-            id="queueAddInput"
-            type="text"
-            maxlength="18"
-            placeholder="أضف متابعاً إلى طابور التحدي..."
-            class="flex-1 rounded-xl border border-slate-700/80 bg-slate-950 px-2.5 py-2 text-xs font-bold text-white placeholder-slate-500 focus:outline-none focus:border-sky-400"
-          />
-          <button
-            id="addToQueueBtn"
-            type="button"
-            class="rounded-xl bg-sky-500 hover:bg-sky-400 px-3 py-2 text-xs font-black text-slate-950 transition cursor-pointer shrink-0"
-          >
-            + للطابور
-          </button>
-          <button
-            id="nextChallengerBtn"
-            type="button"
-            class="rounded-xl border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 px-3 py-2 text-xs font-black text-amber-200 transition cursor-pointer shrink-0"
-          >
-            المتحدي التالي
-          </button>
-        </div>
+    const app = initializeApp(firebaseConfig);
+    const db = getDatabase(app);
 
-        <!-- قائمة طابور المتحدين -->
-        <div class="space-y-1">
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="font-bold text-slate-400">طابور المتحدين (<span id="queueCountSpan">0</span>):</span>
-            <button id="clearQueueBtn" type="button" class="font-bold text-rose-400 hover:text-rose-300 cursor-pointer">
-              تفريغ الطابور
-            </button>
-          </div>
-          <div id="challengerQueueChips" class="flex flex-wrap gap-1.5 min-h-[1.75rem] rounded-xl bg-slate-950/75 border border-slate-800/80 p-1.5">
-            <span class="text-[11px] text-slate-500">لا يوجد متابعون في الطابور حالياً.</span>
-          </div>
-        </div>
+    const playerId = localStorage.getItem("xo_player_id") || ("p_" + Math.random().toString(36).slice(2, 9));
+    localStorage.setItem("xo_player_id", playerId);
 
-        <!-- أداة التصويت والاختيار السريع لرقم الخانة من الشات -->
-        <div class="rounded-xl bg-slate-950/85 border border-slate-800/90 p-2 space-y-1.5">
-          <div class="flex items-center justify-between gap-2">
-            <span class="text-[11px] font-extrabold text-amber-300">تصويت / اختيار سريع من الشات:</span>
-            <button
-              id="applyTopVoteBtn"
-              type="button"
-              class="rounded-lg bg-emerald-500 hover:bg-emerald-400 px-2.5 py-1 text-[11px] font-black text-slate-950 transition cursor-pointer"
-            >
-              تنفيذ الأعلى تصويتاً
-            </button>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <input
-              id="voteCellInput"
-              type="number"
-              min="1"
-              max="16"
-              placeholder="رقم الخانة"
-              class="w-24 rounded-lg border border-slate-700 bg-slate-900 px-2 py-1.5 text-xs font-extrabold text-white focus:outline-none"
-            />
-            <button
-              id="addVoteBtn"
-              type="button"
-              class="rounded-lg border border-amber-400/50 bg-amber-500/15 hover:bg-amber-500/25 px-2.5 py-1.5 text-xs font-extrabold text-amber-200 transition cursor-pointer"
-            >
-              +1 صوت
-            </button>
-            <button
-              id="resetVotesBtn"
-              type="button"
-              class="rounded-lg border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 text-xs font-bold text-slate-300 transition cursor-pointer"
-            >
-              تصفير الأصوات
-            </button>
-          </div>
-          <div id="votesSummaryBar" class="flex flex-wrap gap-1 text-[11px] text-slate-400">
-            <span>لا توجد أصوات مسجلة بعد.</span>
-          </div>
-        </div>
-      </div>
+    let currentRoom = null;
+    let myMark = null; // 'X' أو 'O'
+    let gameState = null;
+    let unsubscribe = null;
 
-      <!-- لوحة غرفة البث الفورية (كود غرفة + تجربة فورية محلية + إعداد Firebase Realtime Database) -->
-      <div id="liveRoomPanel" class="hidden space-y-2 pt-1 border-t border-slate-800/80">
-        <div class="flex flex-wrap items-center justify-between gap-2">
-          <div class="flex items-center gap-1.5">
-            <span class="text-xs font-bold text-slate-400">كود الغرفة:</span>
-            <input
-              id="roomCodeInput"
-              type="text"
-              maxlength="12"
-              class="w-28 rounded-xl border border-slate-700 bg-slate-950 px-2.5 py-1.5 text-xs font-black tracking-wider text-sky-300 uppercase focus:outline-none"
-            />
-            <button
-              id="randomRoomCodeBtn"
-              type="button"
-              class="rounded-xl border border-slate-700 bg-slate-800 hover:bg-slate-700 px-2.5 py-1.5 text-xs font-bold text-slate-200 cursor-pointer"
-            >
-              كود جديد
-            </button>
-          </div>
+    const roomInput = document.getElementById("roomInput");
+    const joinBtn = document.getElementById("joinBtn");
+    const statusEl = document.getElementById("status");
+    const boardEl = document.getElementById("board");
+    const resetBtn = document.getElementById("resetBtn");
 
-          <span id="roomSyncStatus" class="rounded-lg bg-emerald-500/15 px-2.5 py-1 text-[11px] font-extrabold text-emerald-300">
-            وضع تجربة فوري (محلي)
-          </span>
-        </div>
+    const winLines = [
+      [0,1,2], [3,4,5], [6,7,8],
+      [0,3,6], [1,4,7], [2,5,8],
+      [0,4,8], [2,4,6]
+    ];
 
-        <div class="grid grid-cols-2 gap-1.5">
-          <button
-            id="connectRoomBtn"
-            type="button"
-            class="rounded-xl bg-emerald-500 hover:bg-emerald-400 py-2 px-2 text-xs font-black text-slate-950 transition cursor-pointer"
-          >
-            تفعيل / مزامنة الغرفة
-          </button>
-          <button
-            id="copyInviteLinkBtn"
-            type="button"
-            class="rounded-xl border border-sky-400/50 bg-sky-500/15 hover:bg-sky-500/25 py-2 px-2 text-xs font-black text-sky-200 transition cursor-pointer"
-          >
-            نسخ رابط الدعوة
-          </button>
-        </div>
-
-        <!-- إعداد اختياري لـ Firebase Realtime Database للمزامنة السحابية الفعلية -->
-        <details class="rounded-xl border border-slate-800 bg-slate-950/80 p-2">
-          <summary class="text-[11px] font-extrabold text-sky-300 cursor-pointer select-none">
-            ربط Firebase Realtime Database (اختياري للمزامنة بين أجهزة متعددة)
-          </summary>
-          <div class="mt-2 space-y-1.5">
-            <input
-              id="fbDatabaseUrlInput"
-              type="url"
-              dir="ltr"
-              placeholder="https://YOUR-PROJECT-default-rtdb.firebaseio.com"
-              class="w-full rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1.5 text-[11px] font-mono text-slate-100 focus:outline-none focus:border-sky-400"
-            />
-            <div class="flex items-center justify-between gap-2">
-              <span class="text-[10px] text-slate-400">عند تركه فارغاً تعمل الغرفة بتجربة فورية محلية دون مفاتيح.</span>
-              <button
-                id="saveFbUrlBtn"
-                type="button"
-                class="rounded-lg bg-sky-500 hover:bg-sky-400 px-2.5 py-1 text-[11px] font-black text-slate-950 shrink-0 cursor-pointer"
-              >
-                حفظ الرابط
-              </button>
-            </div>
-          </div>
-        </details>
-      </div>
-    </section>
-
-    <!-- شريط النتائج المختصر والواضح (يظهر أيضاً في الوضع المصغر) -->
-    <section aria-label="النتائج" class="grid grid-cols-3 gap-2 text-center">
-      <div id="scoreCardHost" class="surface-box rounded-2xl border p-2 transition">
-        <div id="labelHostName" class="text-[11px] font-extrabold text-x truncate">المضيف</div>
-        <div id="scoreHostVal" class="text-base sm:text-lg font-black text-white">0</div>
-      </div>
-      <div class="surface-box rounded-2xl border p-2">
-        <div class="text-[11px] font-bold text-slate-400">تعادل</div>
-        <div id="scoreDrawVal" class="text-base sm:text-lg font-black text-slate-200">0</div>
-      </div>
-      <div id="scoreCardGuest" class="surface-box rounded-2xl border p-2 transition">
-        <div id="labelGuestName" class="text-[11px] font-extrabold text-o truncate">المتحدي</div>
-        <div id="scoreGuestVal" class="text-base sm:text-lg font-black text-white">0</div>
-      </div>
-    </section>
-
-    <!-- حالة الدور والرسالة المباشرة -->
-    <section aria-live="polite" class="surface-box rounded-2xl border px-3 py-2 flex items-center justify-between gap-2">
-      <span id="turnPill" class="rounded-lg bg-sky-500/20 px-2.5 py-0.5 text-xs font-black text-sky-300 shrink-0">
-        دور X
-      </span>
-      <p id="statusMsg" class="text-xs sm:text-sm font-bold text-slate-100 truncate">
-        جاهزون للتحدي المباشر!
-      </p>
-    </section>
-
-    <!-- لوحة اللعب (3x3 أو 4x4) -->
-    <section aria-label="لوحة اللعب" class="mini-board-wrap w-full">
-      <div id="boardGrid" class="grid grid-cols-3 gap-2 aspect-square w-full"></div>
-    </section>
-
-    <!-- أزرار التحكم الأساسية -->
-    <section class="grid grid-cols-3 gap-2">
-      <button
-        id="newRoundBtn"
-        type="button"
-        class="rounded-2xl bg-gradient-to-l from-sky-500 to-indigo-500 hover:opacity-95 py-2.5 px-2 text-xs font-black text-white shadow transition cursor-pointer"
-      >
-        جولة جديدة
-      </button>
-      <button
-        id="resetScoresBtn"
-        type="button"
-        class="rounded-2xl border border-slate-700/80 bg-slate-800/85 hover:bg-slate-800 py-2.5 px-2 text-xs font-extrabold text-amber-300 transition cursor-pointer"
-      >
-        تصفير النتائج
-      </button>
-      <button
-        id="swapStarterBtn"
-        type="button"
-        class="rounded-2xl border border-slate-700/80 bg-slate-800/85 hover:bg-slate-800 py-2.5 px-2 text-xs font-extrabold text-slate-200 transition cursor-pointer"
-      >
-        تبديل البادئ
-      </button>
-    </section>
-
-    <!-- سجل مختصر للجولات -->
-    <section class="full-only-panel surface-box rounded-2xl border p-2.5 space-y-1.5">
-      <div class="flex items-center justify-between text-xs">
-        <span class="font-extrabold text-slate-300">آخر الجولات</span>
-        <button id="clearLogBtn" type="button" class="text-[11px] font-bold text-rose-400 hover:text-rose-300 cursor-pointer">
-          مسح السجل
-        </button>
-      </div>
-      <ul id="matchLogList" class="space-y-1 max-h-24 overflow-y-auto text-xs">
-        <li class="text-slate-500 text-center py-1">لم تُسجّل جولات بعد.</li>
-      </ul>
-    </section>
-  </main>
-
-  <script>
-    (function () {
-      'use strict';
-
-      const STORAGE_KEY = 'xo_live_stream_state_v1';
-
-      const state = {
-        boardSize: 3,                 // 3 | 4
-        board: Array(9).fill(null),
-        hostSymbol: 'X',              // 'X' | 'O'
-        turn: 'X',                    // 'X' | 'O'
-        starter: 'X',                 // 'X' | 'O'
-        isGameOver: false,
-        miniMode: false,
-        soundEnabled: true,
-        streamTab: 'chat',            // 'chat' | 'room'
-        hostName: 'المضيف',
-        challengerName: 'المتحدي',
-        queue: [],                    // قائمة أسماء المتحدين في الطابور
-        votes: {},                    // { [cellIndex]: voteCount }
-        roomCode: 'LIVE99',
-        roomConnected: false,
-        firebaseDbUrl: '',            // رابط اختياري لـ Firebase Realtime Database
-        scores: { host: 0, guest: 0, draw: 0 },
-        logs: []
-      };
-
-      const ui = {
-        liveModeBadge: document.getElementById('liveModeBadge'),
-        miniModeBtn: document.getElementById('miniModeBtn'),
-        soundToggleBtn: document.getElementById('soundToggleBtn'),
-        tabChatQueueBtn: document.getElementById('tabChatQueueBtn'),
-        tabLiveRoomBtn: document.getElementById('tabLiveRoomBtn'),
-        chatQueuePanel: document.getElementById('chatQueuePanel'),
-        liveRoomPanel: document.getElementById('liveRoomPanel'),
-        size3Btn: document.getElementById('size3Btn'),
-        size4Btn: document.getElementById('size4Btn'),
-        hostSymXBtn: document.getElementById('hostSymXBtn'),
-        hostSymOBtn: document.getElementById('hostSymOBtn'),
-        hostNameInput: document.getElementById('hostNameInput'),
-        challengerNameInput: document.getElementById('challengerNameInput'),
-        queueAddInput: document.getElementById('queueAddInput'),
-        addToQueueBtn: document.getElementById('addToQueueBtn'),
-        nextChallengerBtn: document.getElementById('nextChallengerBtn'),
-        clearQueueBtn: document.getElementById('clearQueueBtn'),
-        queueCountSpan: document.getElementById('queueCountSpan'),
-        challengerQueueChips: document.getElementById('challengerQueueChips'),
-        voteCellInput: document.getElementById('voteCellInput'),
-        addVoteBtn: document.getElementById('addVoteBtn'),
-        applyTopVoteBtn: document.getElementById('applyTopVoteBtn'),
-        resetVotesBtn: document.getElementById('resetVotesBtn'),
-        votesSummaryBar: document.getElementById('votesSummaryBar'),
-        roomCodeInput: document.getElementById('roomCodeInput'),
-        randomRoomCodeBtn: document.getElementById('randomRoomCodeBtn'),
-        roomSyncStatus: document.getElementById('roomSyncStatus'),
-        connectRoomBtn: document.getElementById('connectRoomBtn'),
-        copyInviteLinkBtn: document.getElementById('copyInviteLinkBtn'),
-        fbDatabaseUrlInput: document.getElementById('fbDatabaseUrlInput'),
-        saveFbUrlBtn: document.getElementById('saveFbUrlBtn'),
-        scoreCardHost: document.getElementById('scoreCardHost'),
-        scoreCardGuest: document.getElementById('scoreCardGuest'),
-        labelHostName: document.getElementById('labelHostName'),
-        labelGuestName: document.getElementById('labelGuestName'),
-        scoreHostVal: document.getElementById('scoreHostVal'),
-        scoreGuestVal: document.getElementById('scoreGuestVal'),
-        scoreDrawVal: document.getElementById('scoreDrawVal'),
-        turnPill: document.getElementById('turnPill'),
-        statusMsg: document.getElementById('statusMsg'),
-        boardGrid: document.getElementById('boardGrid'),
-        newRoundBtn: document.getElementById('newRoundBtn'),
-        resetScoresBtn: document.getElementById('resetScoresBtn'),
-        swapStarterBtn: document.getElementById('swapStarterBtn'),
-        clearLogBtn: document.getElementById('clearLogBtn'),
-        matchLogList: document.getElementById('matchLogList')
-      };
-
-      const cells = [];
-      let audioCtx = null;
-      let fbPollTimer = null;
-      let lastRemoteStamp = 0;
-
-      function getGuestSymbol() {
-        return state.hostSymbol === 'X' ? 'O' : 'X';
-      }
-
-      function getCellCount() {
-        return state.boardSize * state.boardSize;
-      }
-
-      function buildWinLines(size) {
-        const lines = [];
-        const winLen = 3;
-        for (let r = 0; r < size; r++) {
-          for (let c = 0; c <= size - winLen; c++) {
-            lines.push([r * size + c, r * size + c + 1, r * size + c + 2]);
-          }
-        }
-        for (let c = 0; c < size; c++) {
-          for (let r = 0; r <= size - winLen; r++) {
-            lines.push([r * size + c, (r + 1) * size + c, (r + 2) * size + c]);
-          }
-        }
-        for (let r = 0; r <= size - winLen; r++) {
-          for (let c = 0; c <= size - winLen; c++) {
-            lines.push([r * size + c, (r + 1) * size + (c + 1), (r + 2) * size + (c + 2)]);
-            lines.push([r * size + c + 2, (r + 1) * size + (c + 1), (r + 2) * size + c]);
-          }
-        }
-        return lines;
-      }
-
-      function playSound(kind) {
-        if (!state.soundEnabled) return;
-        try {
-          const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) return;
-          if (!audioCtx) audioCtx = new Ctx();
-          if (audioCtx.state === 'suspended') audioCtx.resume();
-          const now = audioCtx.currentTime;
-          const osc = audioCtx.createOscillator();
-          const gain = audioCtx.createGain();
-          osc.connect(gain);
-          gain.connect(audioCtx.destination);
-          if (kind === 'move') {
-            osc.frequency.setValueAtTime(540, now);
-            gain.gain.setValueAtTime(0.07, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.08);
-            osc.start(now);
-            osc.stop(now + 0.08);
-          } else if (kind === 'win') {
-            osc.type = 'triangle';
-            osc.frequency.setValueAtTime(523.25, now);
-            osc.frequency.setValueAtTime(659.25, now + 0.08);
-            osc.frequency.setValueAtTime(783.99, now + 0.16);
-            gain.gain.setValueAtTime(0.1, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.32);
-            osc.start(now);
-            osc.stop(now + 0.32);
-          } else {
-            osc.frequency.setValueAtTime(220, now);
-            gain.gain.setValueAtTime(0.06, now);
-            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.1);
-            osc.start(now);
-            osc.stop(now + 0.1);
-          }
-        } catch (_err) {
-          // تجاهل أخطاء الصوت
+    function checkWinner(board) {
+      for (const [a, b, c] of winLines) {
+        if (board[a] && board[a] === board[b] && board[a] === board[c]) {
+          return board[a];
         }
       }
+      if (board.every(Boolean)) return "DRAW";
+      return null;
+    }
 
-      function saveState() {
-        try {
-          const dataToSave = {
-            boardSize: state.boardSize,
-            hostSymbol: state.hostSymbol,
-            starter: state.starter,
-            miniMode: state.miniMode,
-            soundEnabled: state.soundEnabled,
-            streamTab: state.streamTab,
-            hostName: state.hostName,
-            challengerName: state.challengerName,
-            queue: state.queue,
-            roomCode: state.roomCode,
-            firebaseDbUrl: state.firebaseDbUrl,
-            scores: state.scores,
-            logs: state.logs
-          };
-          localStorage.setItem(STORAGE_KEY, JSON.stringify(dataToSave));
-        } catch (_err) {
-          // تجاهل في حال تعذر التخزين
-        }
+    function renderBoard() {
+      boardEl.innerHTML = "";
+      const board = gameState?.board || Array(9).fill("");
+      const winner = gameState ? checkWinner(board) : null;
+      const isMyTurn = currentRoom && !winner && gameState?.players?.X && gameState?.players?.O && gameState.turn === myMark;
+
+      for (let i = 0; i < 9; i++) {
+        const btn = document.createElement("button");
+        btn.className = "cell" + (board[i] === "X" ? " x" : board[i] === "O" ? " o" : "");
+        btn.textContent = board[i];
+        btn.disabled = !isMyTurn || Boolean(board[i]);
+        btn.addEventListener("click", () => makeMove(i));
+        boardEl.appendChild(btn);
       }
 
-      function loadState() {
-        try {
-          const urlParams = new URLSearchParams(window.location.search);
-          const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
-            const parsed = JSON.parse(raw);
-            if (parsed.boardSize === 4 || parsed.boardSize === 3) state.boardSize = parsed.boardSize;
-            if (parsed.hostSymbol === 'X' || parsed.hostSymbol === 'O') state.hostSymbol = parsed.hostSymbol;
-            if (parsed.starter === 'X' || parsed.starter === 'O') state.starter = parsed.starter;
-            if (typeof parsed.miniMode === 'boolean') state.miniMode = parsed.miniMode;
-            if (typeof parsed.soundEnabled === 'boolean') state.soundEnabled = parsed.soundEnabled;
-            if (parsed.streamTab === 'chat' || parsed.streamTab === 'room') state.streamTab = parsed.streamTab;
-            if (parsed.hostName) state.hostName = String(parsed.hostName).slice(0, 18);
-            if (parsed.challengerName) state.challengerName = String(parsed.challengerName).slice(0, 18);
-            if (Array.isArray(parsed.queue)) state.queue = parsed.queue.slice(0, 30);
-            if (parsed.roomCode) state.roomCode = String(parsed.roomCode).toUpperCase().slice(0, 12);
-            if (parsed.firebaseDbUrl) state.firebaseDbUrl = String(parsed.firebaseDbUrl).trim();
-            if (parsed.scores) {
-              state.scores = {
-                host: Number(parsed.scores.host) || 0,
-                guest: Number(parsed.scores.guest) || 0,
-                draw: Number(parsed.scores.draw) || 0
-              };
-            }
-            if (Array.isArray(parsed.logs)) state.logs = parsed.logs.slice(0, 15);
-          }
+      if (!currentRoom) return;
 
-          const roomFromUrl = urlParams.get('room');
-          if (roomFromUrl) {
-            state.roomCode = roomFromUrl.toUpperCase().slice(0, 12);
-            state.streamTab = 'room';
-          }
-          if (urlParams.get('mini') === '1') {
-            state.miniMode = true;
-          }
-        } catch (_err) {
-          // استخدام الإعدادات الافتراضية
-        }
+      const hasX = Boolean(gameState?.players?.X);
+      const hasO = Boolean(gameState?.players?.O);
+      resetBtn.disabled = !(hasX && hasO);
+
+      if (!hasX || !hasO) {
+        statusEl.innerHTML = `الغرفة: <strong>${currentRoom}</strong> — رمزك: <strong>${myMark}</strong><br/>بانتظار دخول اللاعب الثاني...`;
+        return;
       }
 
-      function buildBoardGrid() {
-        const count = getCellCount();
-        ui.boardGrid.innerHTML = '';
-        ui.boardGrid.className = state.boardSize === 4
-          ? 'grid grid-cols-4 gap-1.5 sm:gap-2 aspect-square w-full'
-          : 'grid grid-cols-3 gap-2 aspect-square w-full';
-        cells.length = 0;
+      if (winner === "DRAW") {
+        statusEl.innerHTML = `الغرفة: <strong>${currentRoom}</strong> — انتهت المباراة <strong>بالتعادل</strong>!`;
+      } else if (winner === "X" || winner === "O") {
+        statusEl.innerHTML = `الغرفة: <strong>${currentRoom}</strong> — الفائز هو: <strong>${winner}</strong> ${winner === myMark ? "(أنت!)" : ""}`;
+      } else {
+        const turnText = gameState.turn === myMark ? "دورك الآن" : `دور اللاعب (${gameState.turn})`;
+        statusEl.innerHTML = `الغرفة: <strong>${currentRoom}</strong> — رمزك: <strong>${myMark}</strong><br/><strong>${turnText}</strong>`;
+      }
+    }
 
-        for (let i = 0; i < count; i++) {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.setAttribute('aria-label', `الخانة ${i + 1}`);
-          btn.addEventListener('click', () => onCellClick(i));
-          ui.boardGrid.appendChild(btn);
-          cells.push(btn);
-        }
+    async function joinRoom() {
+      const code = roomInput.value.trim().toUpperCase();
+      if (!code) {
+        statusEl.textContent = "اكتب رمز غرفة أولاً.";
+        return;
       }
 
-      function checkOutcome(board) {
-        const lines = buildWinLines(state.boardSize);
-        for (let i = 0; i < lines.length; i++) {
-          const [a, b, c] = lines[i];
-          if (board[a] && board[a] === board[b] && board[a] === board[c]) {
-            return { type: 'win', winner: board[a], line: [a, b, c] };
-          }
-        }
-        if (board.every((v) => v !== null)) {
-          return { type: 'draw', winner: null, line: null };
-        }
-        return { type: 'ongoing', winner: null, line: null };
-      }
+      if (unsubscribe) unsubscribe();
+      currentRoom = code;
+      const roomRef = ref(db, `rooms/${code}`);
+      const snap = await get(roomRef);
 
-      function getNormalizedFirebaseBase() {
-        return state.firebaseDbUrl.trim().replace(/\/+$/, '');
-      }
-
-      function pushRoomSnapshot() {
-        if (!state.roomConnected) return;
-        const payload = {
-          boardSize: state.boardSize,
-          board: state.board,
-          turn: state.turn,
-          starter: state.starter,
-          hostSymbol: state.hostSymbol,
-          hostName: state.hostName,
-          challengerName: state.challengerName,
-          isGameOver: state.isGameOver,
-          scores: state.scores,
-          updatedAt: Date.now()
-        };
-        lastRemoteStamp = payload.updatedAt;
-
-        const fbBase = getNormalizedFirebaseBase();
-        if (!fbBase) return;
-
-        const endpoint = `${fbBase}/xo_rooms/${encodeURIComponent(state.roomCode)}.json`;
-        fetch(endpoint, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload)
-        }).catch(() => {
-          ui.roomSyncStatus.textContent = 'تحقق من رابط Firebase';
-          ui.roomSyncStatus.className = 'rounded-lg bg-rose-500/20 px-2.5 py-1 text-[11px] font-extrabold text-rose-300';
+      if (!snap.exists()) {
+        myMark = "X";
+        await set(roomRef, {
+          board: Array(9).fill(""),
+          turn: "X",
+          players: { X: playerId, O: null }
         });
-      }
-
-      function pullRoomSnapshot() {
-        const fbBase = getNormalizedFirebaseBase();
-        if (!state.roomConnected || !fbBase) return;
-        const endpoint = `${fbBase}/xo_rooms/${encodeURIComponent(state.roomCode)}.json`;
-        fetch(endpoint)
-          .then((res) => (res.ok ? res.json() : null))
-          .then((remote) => {
-            if (!remote || !Array.isArray(remote.board)) return;
-            if (!remote.updatedAt || remote.updatedAt <= lastRemoteStamp) return;
-            lastRemoteStamp = remote.updatedAt;
-
-            const sizeChanged = remote.boardSize && remote.boardSize !== state.boardSize;
-            if (remote.boardSize === 3 || remote.boardSize === 4) state.boardSize = remote.boardSize;
-            state.board = remote.board.slice(0, getCellCount());
-            if (state.board.length < getCellCount()) {
-              state.board = state.board.concat(Array(getCellCount() - state.board.length).fill(null));
-            }
-            if (remote.turn === 'X' || remote.turn === 'O') state.turn = remote.turn;
-            if (remote.starter === 'X' || remote.starter === 'O') state.starter = remote.starter;
-            if (remote.hostName) state.hostName = String(remote.hostName).slice(0, 18);
-            if (remote.challengerName) state.challengerName = String(remote.challengerName).slice(0, 18);
-            state.isGameOver = Boolean(remote.isGameOver);
-            if (remote.scores) {
-              state.scores = {
-                host: Number(remote.scores.host) || 0,
-                guest: Number(remote.scores.guest) || 0,
-                draw: Number(remote.scores.draw) || 0
-              };
-            }
-            if (sizeChanged) buildBoardGrid();
-            const out = checkOutcome(state.board);
-            renderAll(out.type === 'win' ? out.line : null);
-          })
-          .catch(() => {});
-      }
-
-      function connectLiveRoom() {
-        const cleanCode = (ui.roomCodeInput.value || 'LIVE99').toUpperCase().replace(/[^A-Z0-9_-]/g, '').slice(0, 12) || 'LIVE99';
-        state.roomCode = cleanCode;
-        ui.roomCodeInput.value = cleanCode;
-        state.roomConnected = true;
-
-        if (fbPollTimer !== null) {
-          window.clearInterval(fbPollTimer);
-          fbPollTimer = null;
-        }
-
-        const fbBase = getNormalizedFirebaseBase();
-        if (fbBase) {
-          ui.roomSyncStatus.textContent = `متصل بـ Firebase • ${cleanCode}`;
-          ui.roomSyncStatus.className = 'rounded-lg bg-emerald-500/20 px-2.5 py-1 text-[11px] font-extrabold text-emerald-300';
-          pullRoomSnapshot();
-          pushRoomSnapshot();
-          fbPollTimer = window.setInterval(pullRoomSnapshot, 1800);
-          setStatus(`تم تفعيل الغرفة ${cleanCode} عبر Firebase Realtime Database.`);
+      } else {
+        const data = snap.val();
+        if (data.players?.X === playerId) {
+          myMark = "X";
+        } else if (data.players?.O === playerId) {
+          myMark = "O";
+        } else if (!data.players?.O) {
+          myMark = "O";
+          await update(roomRef, { "players/O": playerId });
         } else {
-          ui.roomSyncStatus.textContent = `تجربة فورية محلية • ${cleanCode}`;
-          ui.roomSyncStatus.className = 'rounded-lg bg-sky-500/20 px-2.5 py-1 text-[11px] font-extrabold text-sky-300';
-          setStatus(`غرفة ${cleanCode} جاهزة للتجربة الفورية (أضف رابط Firebase للمزامنة السحابية).`);
-        }
-        saveState();
-      }
-
-      function setStatus(msg) {
-        ui.statusMsg.textContent = msg;
-      }
-
-      function finalizeOutcome(outcome, cellIndex) {
-        state.isGameOver = true;
-        const guestSym = getGuestSymbol();
-        const nowTime = new Date().toLocaleTimeString('ar-IQ', { hour: '2-digit', minute: '2-digit' });
-
-        if (outcome.type === 'win') {
-          const isHostWin = outcome.winner === state.hostSymbol;
-          if (isHostWin) {
-            state.scores.host += 1;
-          } else {
-            state.scores.guest += 1;
-          }
-          const winnerLabel = isHostWin
-            ? `${state.hostName || 'المضيف'} (${state.hostSymbol})`
-            : `${state.challengerName || 'المتحدي'} (${guestSym})`;
-          playSound('win');
-          setStatus(`فوز ${winnerLabel}!`);
-          state.logs.unshift({
-            title: `فوز ${winnerLabel}`,
-            meta: `${state.boardSize}×${state.boardSize} • خانة ${cellIndex + 1}`,
-            time: nowTime,
-            kind: isHostWin ? 'host' : 'guest'
-          });
-        } else {
-          state.scores.draw += 1;
-          playSound('move');
-          setStatus('تعادل حماسي في الجولة!');
-          state.logs.unshift({
-            title: 'تعادل الجولة',
-            meta: `${state.boardSize}×${state.boardSize}`,
-            time: nowTime,
-            kind: 'draw'
-          });
-        }
-
-        state.logs = state.logs.slice(0, 15);
-        saveState();
-        renderAll(outcome.type === 'win' ? outcome.line : null);
-        pushRoomSnapshot();
-      }
-
-      function applyMoveAtIndex(index) {
-        if (state.isGameOver || state.board[index] !== null) {
-          playSound('error');
-          return;
-        }
-
-        const actorSymbol = state.turn;
-        state.board[index] = actorSymbol;
-        delete state.votes[index];
-
-        const outcome = checkOutcome(state.board);
-        if (outcome.type !== 'ongoing') {
-          finalizeOutcome(outcome, index);
-          return;
-        }
-
-        state.turn = actorSymbol === 'X' ? 'O' : 'X';
-        playSound('move');
-        const nextActorLabel = state.turn === state.hostSymbol
-          ? `${state.hostName || 'المضيف'} (${state.turn})`
-          : `${state.challengerName || 'المتحدي'} (${state.turn})`;
-        setStatus(`نقلة في الخانة ${index + 1} — الدور الآن على ${nextActorLabel}.`);
-        renderAll(null);
-        pushRoomSnapshot();
-      }
-
-      function onCellClick(index) {
-        applyMoveAtIndex(index);
-      }
-
-      function startNewRound() {
-        state.board = Array(getCellCount()).fill(null);
-        state.isGameOver = false;
-        state.votes = {};
-        state.turn = state.starter;
-        const starterLabel = state.turn === state.hostSymbol
-          ? `${state.hostName || 'المضيف'} (${state.turn})`
-          : `${state.challengerName || 'المتحدي'} (${state.turn})`;
-        setStatus(`بدأت جولة جديدة (${state.boardSize}×${state.boardSize}) — يبدأ ${starterLabel}.`);
-        renderAll(null);
-        pushRoomSnapshot();
-      }
-
-      function swapStarter() {
-        state.starter = state.starter === 'X' ? 'O' : 'X';
-        saveState();
-        startNewRound();
-      }
-
-      function resetScores() {
-        state.scores = { host: 0, guest: 0, draw: 0 };
-        saveState();
-        startNewRound();
-      }
-
-      function setBoardSize(newSize) {
-        if (state.boardSize === newSize) return;
-        state.boardSize = newSize;
-        ui.voteCellInput.max = String(getCellCount());
-        buildBoardGrid();
-        saveState();
-        startNewRound();
-      }
-
-      function setHostSymbol(sym) {
-        if (state.hostSymbol === sym) return;
-        state.hostSymbol = sym;
-        saveState();
-        startNewRound();
-      }
-
-      function toggleMiniMode() {
-        state.miniMode = !state.miniMode;
-        document.body.classList.toggle('mini-mode', state.miniMode);
-        ui.miniModeBtn.textContent = state.miniMode ? 'الوضع الكامل' : 'نافذة مصغرة';
-        saveState();
-      }
-
-      // إدارة طابور المتحدين في الشات
-      function addChallengerToQueue() {
-        const name = ui.queueAddInput.value.trim().slice(0, 18);
-        if (!name) return;
-        state.queue.push(name);
-        ui.queueAddInput.value = '';
-        saveState();
-        renderQueueAndVotes();
-        setStatus(`تمت إضافة "${name}" إلى طابور المتحدين.`);
-      }
-
-      function callNextChallenger() {
-        if (state.queue.length === 0) {
-          setStatus('الطابور فارغ حالياً — أضف اسم متابع أولاً.');
-          return;
-        }
-        const nextName = state.queue.shift();
-        state.challengerName = nextName;
-        ui.challengerNameInput.value = nextName;
-        saveState();
-        renderQueueAndVotes();
-        startNewRound();
-        setStatus(`المتحدي الجديد الآن: ${nextName}!`);
-      }
-
-      function addVoteForCell() {
-        const rawNum = Number(ui.voteCellInput.value);
-        const maxCell = getCellCount();
-        const idx = rawNum - 1;
-        if (!Number.isInteger(rawNum) || idx < 0 || idx >= maxCell) {
-          playSound('error');
-          setStatus(`أدخل رقم خانة صحيح من 1 إلى ${maxCell}.`);
-          return;
-        }
-        if (state.board[idx] !== null) {
-          playSound('error');
-          setStatus(`الخانة ${rawNum} محجوزة بالفعل.`);
-          return;
-        }
-        state.votes[idx] = (state.votes[idx] || 0) + 1;
-        ui.voteCellInput.value = '';
-        playSound('move');
-        renderQueueAndVotes();
-        renderAll(null);
-      }
-
-      function applyTopVotedCell() {
-        const entries = Object.entries(state.votes)
-          .map(([idxStr, count]) => ({ idx: Number(idxStr), count: Number(count) }))
-          .filter((item) => state.board[item.idx] === null && item.count > 0)
-          .sort((a, b) => b.count - a.count);
-
-        if (entries.length === 0) {
-          setStatus('لا يوجد تصويت صالح على خانة فارغة حالياً.');
-          return;
-        }
-        const chosen = entries[0].idx;
-        state.votes = {};
-        applyMoveAtIndex(chosen);
-      }
-
-      function renderQueueAndVotes() {
-        ui.queueCountSpan.textContent = String(state.queue.length);
-        if (state.queue.length === 0) {
-          ui.challengerQueueChips.innerHTML = '<span class="text-[11px] text-slate-500">لا يوجد متابعون في الطابور حالياً.</span>';
-        } else {
-          ui.challengerQueueChips.innerHTML = state.queue.map((name, idx) => `
-            <span class="inline-flex items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-2 py-0.5 text-[11px] font-bold text-slate-200">
-              <span class="text-amber-300">#${idx + 1}</span>
-              <span>${name}</span>
-              <button type="button" data-qidx="${idx}" class="q-remove text-rose-400 hover:text-rose-300 font-black cursor-pointer">×</button>
-            </span>
-          `).join('');
-
-          Array.from(document.querySelectorAll('.q-remove')).forEach((btn) => {
-            btn.addEventListener('click', () => {
-              const idx = Number(btn.getAttribute('data-qidx'));
-              state.queue.splice(idx, 1);
-              saveState();
-              renderQueueAndVotes();
-            });
-          });
-        }
-
-        const voteEntries = Object.entries(state.votes)
-          .filter(([idx, cnt]) => state.board[Number(idx)] === null && cnt > 0)
-          .sort((a, b) => b[1] - a[1]);
-
-        if (voteEntries.length === 0) {
-          ui.votesSummaryBar.innerHTML = '<span>لا توجد أصوات مسجلة بعد.</span>';
-        } else {
-          ui.votesSummaryBar.innerHTML = voteEntries.map(([idx, cnt]) => `
-            <span class="rounded-md border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 font-extrabold text-amber-200">
-              خانة ${Number(idx) + 1}: ${cnt} صوت
-            </span>
-          `).join('');
+          myMark = "مشاهد";
         }
       }
 
-      function renderAll(winLine = null) {
-        document.body.classList.toggle('mini-mode', state.miniMode);
-        ui.miniModeBtn.textContent = state.miniMode ? 'الوضع الكامل' : 'نافذة مصغرة';
-        ui.soundToggleBtn.textContent = state.soundEnabled ? 'الصوت: تشغيل' : 'الصوت: مكتوم';
-        ui.liveModeBadge.textContent = state.streamTab === 'room' ? `غرفة ${state.roomCode}` : 'تحدي الشات';
-
-        const activeTab = 'bg-sky-500 text-slate-950';
-        const idleTab = 'text-slate-400 hover:text-slate-200';
-        ui.tabChatQueueBtn.className = `rounded-lg py-2 px-2 text-xs font-black transition cursor-pointer ${state.streamTab === 'chat' ? activeTab : idleTab}`;
-        ui.tabLiveRoomBtn.className = `rounded-lg py-2 px-2 text-xs font-black transition cursor-pointer ${state.streamTab === 'room' ? activeTab : idleTab}`;
-        ui.chatQueuePanel.classList.toggle('hidden', state.streamTab !== 'chat');
-        ui.liveRoomPanel.classList.toggle('hidden', state.streamTab !== 'room');
-
-        const miniPill = 'bg-amber-400 text-slate-950 font-black';
-        const normalPill = 'text-slate-400 hover:text-slate-200';
-        ui.size3Btn.className = `rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer ${state.boardSize === 3 ? miniPill : normalPill}`;
-        ui.size4Btn.className = `rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer ${state.boardSize === 4 ? miniPill : normalPill}`;
-
-        ui.hostSymXBtn.className = `rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer ${state.hostSymbol === 'X' ? 'bg-sky-500 text-slate-950' : normalPill}`;
-        ui.hostSymOBtn.className = `rounded-lg px-2.5 py-1 text-xs font-extrabold transition cursor-pointer ${state.hostSymbol === 'O' ? 'bg-rose-500 text-white' : normalPill}`;
-
-        const guestSym = getGuestSymbol();
-        ui.labelHostName.textContent = `${state.hostName || 'المضيف'} (${state.hostSymbol})`;
-        ui.labelGuestName.textContent = `${state.challengerName || 'المتحدي'} (${guestSym})`;
-        ui.labelHostName.className = `text-[11px] font-extrabold truncate ${state.hostSymbol === 'X' ? 'text-x' : 'text-o'}`;
-        ui.labelGuestName.className = `text-[11px] font-extrabold truncate ${guestSym === 'X' ? 'text-x' : 'text-o'}`;
-
-        ui.scoreHostVal.textContent = String(state.scores.host);
-        ui.scoreGuestVal.textContent = String(state.scores.guest);
-        ui.scoreDrawVal.textContent = String(state.scores.draw);
-
-        const isHostTurn = state.turn === state.hostSymbol;
-        ui.scoreCardHost.classList.toggle('border-sky-400/70', !state.isGameOver && isHostTurn);
-        ui.scoreCardGuest.classList.toggle('border-rose-400/70', !state.isGameOver && !isHostTurn);
-
-        if (state.isGameOver) {
-          ui.turnPill.textContent = 'انتهت';
-          ui.turnPill.className = 'rounded-lg bg-emerald-500/20 px-2.5 py-0.5 text-xs font-black text-emerald-300 shrink-0';
-        } else if (state.turn === 'X') {
-          ui.turnPill.textContent = 'دور X';
-          ui.turnPill.className = 'rounded-lg bg-sky-500/20 px-2.5 py-0.5 text-xs font-black text-sky-300 shrink-0';
-        } else {
-          ui.turnPill.textContent = 'دور O';
-          ui.turnPill.className = 'rounded-lg bg-rose-500/20 px-2.5 py-0.5 text-xs font-black text-rose-300 shrink-0';
-        }
-
-        const winSet = new Set(winLine || []);
-        const markSizeCls = state.boardSize === 4 ? 'text-2xl sm:text-3xl' : 'text-3xl sm:text-5xl';
-
-        for (let i = 0; i < getCellCount(); i++) {
-          const btn = cells[i];
-          if (!btn) continue;
-          const val = state.board[i];
-          const voteCount = state.votes[i] || 0;
-          const isWin = winSet.has(i);
-
-          let cls = `relative flex items-center justify-center rounded-2xl border transition-all duration-150 ${markSizeCls} mini-cell-mark font-black select-none `;
-          if (isWin) {
-            cls += 'winning-cell ';
-          } else if (voteCount > 0 && val === null && !state.isGameOver) {
-            cls += 'voted-cell bg-slate-950/90 cursor-pointer ';
-          } else if (val === null && !state.isGameOver) {
-            cls += 'border-slate-800 bg-slate-950/85 hover:border-slate-700 hover:bg-slate-900/90 active:scale-95 cursor-pointer ';
-          } else {
-            cls += 'border-slate-800/90 bg-slate-950/75 cursor-default ';
-          }
-
-          btn.className = cls;
-          btn.disabled = state.isGameOver || val !== null;
-
-          const badgeHtml = val === null && voteCount > 0
-            ? `<span class="absolute top-1 left-1.5 rounded bg-amber-400/25 px-1 text-[10px] font-black text-amber-200 leading-tight">${voteCount} صوت</span>`
-            : val === null
-              ? `<span class="absolute top-1 right-1.5 text-[10px] font-bold text-slate-600 leading-none">${i + 1}</span>`
-              : '';
-
-          const markHtml = val
-            ? `<span class="mark-animate ${val === 'X' ? 'mark-x' : 'mark-o'}">${val}</span>`
-            : '';
-
-          btn.innerHTML = badgeHtml + markHtml;
-        }
-
-        renderQueueAndVotes();
-
-        if (state.logs.length === 0) {
-          ui.matchLogList.innerHTML = '<li class="text-slate-500 text-center py-1">لم تُسجّل جولات بعد.</li>';
-        } else {
-          ui.matchLogList.innerHTML = state.logs.map((item) => {
-            const cls = item.kind === 'host' ? 'text-x' : item.kind === 'guest' ? 'text-o' : 'text-slate-300';
-            return `
-              <li class="flex items-center justify-between gap-2 rounded-lg bg-slate-900/90 border border-slate-800/80 px-2 py-1">
-                <span class="font-extrabold ${cls} truncate">${item.title}</span>
-                <span class="text-[10px] text-slate-400 shrink-0">${item.meta}</span>
-                <span class="text-[10px] text-slate-500 shrink-0">${item.time}</span>
-              </li>
-            `;
-          }).join('');
-        }
-      }
-
-      // ربط الأحداث
-      ui.miniModeBtn.addEventListener('click', toggleMiniMode);
-      ui.soundToggleBtn.addEventListener('click', () => {
-        state.soundEnabled = !state.soundEnabled;
-        saveState();
-        renderAll(null);
+      unsubscribe = onValue(roomRef, (snapshot) => {
+        gameState = snapshot.val();
+        renderBoard();
       });
+    }
 
-      ui.tabChatQueueBtn.addEventListener('click', () => {
-        state.streamTab = 'chat';
-        saveState();
-        renderAll(null);
+    async function makeMove(index) {
+      if (!currentRoom || !gameState) return;
+      const board = [...(gameState.board || Array(9).fill(""))];
+      if (board[index] || gameState.turn !== myMark) return;
+
+      board[index] = myMark;
+      const winner = checkWinner(board);
+      const nextTurn = myMark === "X" ? "O" : "X";
+
+      await update(ref(db, `rooms/${currentRoom}`), {
+        board,
+        turn: winner ? gameState.turn : nextTurn
       });
+    }
 
-      ui.tabLiveRoomBtn.addEventListener('click', () => {
-        state.streamTab = 'room';
-        saveState();
-        renderAll(null);
+    async function resetGame() {
+      if (!currentRoom) return;
+      await update(ref(db, `rooms/${currentRoom}`), {
+        board: Array(9).fill(""),
+        turn: "X"
       });
+    }
 
-      ui.size3Btn.addEventListener('click', () => setBoardSize(3));
-      ui.size4Btn.addEventListener('click', () => setBoardSize(4));
-      ui.hostSymXBtn.addEventListener('click', () => setHostSymbol('X'));
-      ui.hostSymOBtn.addEventListener('click', () => setHostSymbol('O'));
-
-      ui.hostNameInput.addEventListener('input', () => {
-        state.hostName = ui.hostNameInput.value.slice(0, 18);
-        saveState();
-        renderAll(null);
-      });
-
-      ui.challengerNameInput.addEventListener('input', () => {
-        state.challengerName = ui.challengerNameInput.value.slice(0, 18);
-        saveState();
-        renderAll(null);
-      });
-
-      ui.addToQueueBtn.addEventListener('click', addChallengerToQueue);
-      ui.queueAddInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') addChallengerToQueue();
-      });
-
-      ui.nextChallengerBtn.addEventListener('click', callNextChallenger);
-      ui.clearQueueBtn.addEventListener('click', () => {
-        state.queue = [];
-        saveState();
-        renderQueueAndVotes();
-      });
-
-      ui.addVoteBtn.addEventListener('click', addVoteForCell);
-      ui.voteCellInput.addEventListener('keydown', (e) => {
-        if (e.key === 'Enter') addVoteForCell();
-      });
-      ui.applyTopVoteBtn.addEventListener('click', applyTopVotedCell);
-      ui.resetVotesBtn.addEventListener('click', () => {
-        state.votes = {};
-        renderQueueAndVotes();
-        renderAll(null);
-      });
-
-      ui.randomRoomCodeBtn.addEventListener('click', () => {
-        const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-        let code = '';
-        for (let i = 0; i < 6; i++) {
-          code += chars[Math.floor(Math.random() * chars.length)];
-        }
-        state.roomCode = code;
-        ui.roomCodeInput.value = code;
-        saveState();
-        connectLiveRoom();
-      });
-
-      ui.connectRoomBtn.addEventListener('click', connectLiveRoom);
-
-      ui.saveFbUrlBtn.addEventListener('click', () => {
-        state.firebaseDbUrl = ui.fbDatabaseUrlInput.value.trim();
-        saveState();
-        connectLiveRoom();
-      });
-
-      ui.copyInviteLinkBtn.addEventListener('click', () => {
-        const code = (ui.roomCodeInput.value || state.roomCode || 'LIVE99').toUpperCase();
-        const baseUrl = `${window.location.origin}${window.location.pathname}`;
-        const inviteUrl = `${baseUrl}?room=${encodeURIComponent(code)}&mini=1`;
-        try {
-          const tempInput = document.createElement('input');
-          tempInput.value = inviteUrl;
-          document.body.appendChild(tempInput);
-          tempInput.select();
-          document.execCommand('copy');
-          document.body.removeChild(tempInput);
-          setStatus(`تم نسخ رابط الدعوة للغرفة ${code}`);
-        } catch (_err) {
-          setStatus(`رابط الغرفة: ${inviteUrl}`);
-        }
-      });
-
-      ui.newRoundBtn.addEventListener('click', startNewRound);
-      ui.resetScoresBtn.addEventListener('click', resetScores);
-      ui.swapStarterBtn.addEventListener('click', swapStarter);
-      ui.clearLogBtn.addEventListener('click', () => {
-        state.logs = [];
-        saveState();
-        renderAll(null);
-      });
-
-      // التهيئة الأولية
-      loadState();
-      ui.hostNameInput.value = state.hostName;
-      ui.challengerNameInput.value = state.challengerName;
-      ui.roomCodeInput.value = state.roomCode;
-      ui.fbDatabaseUrlInput.value = state.firebaseDbUrl;
-      ui.voteCellInput.max = String(getCellCount());
-      buildBoardGrid();
-      startNewRound();
-    })();
+    joinBtn.addEventListener("click", joinRoom);
+    resetBtn.addEventListener("click", resetGame);
+    renderBoard();
   </script>
 </body>
 </html>
